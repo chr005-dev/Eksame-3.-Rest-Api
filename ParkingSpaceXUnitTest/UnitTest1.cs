@@ -1,0 +1,140 @@
+﻿using Rest_Api.Model;
+using Xunit;
+
+namespace ParkingSpaceXUnitTest
+{
+    public class UnitTest1
+    {
+        private readonly ParkingRepository _repo = new ParkingRepository();
+
+        [Fact]
+        public void GetByIDTest1()
+        {
+            // Arrange
+            int id = 1;
+
+            // Act
+            var result = _repo.GetByID(id);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(id, result.Id);
+            Assert.False(result.IsOccupied);
+        }
+
+        [Fact]
+        public void GetByIDTest2()
+        {
+            // Arrange
+            int id = 99;
+
+            // Act
+            var result = _repo.GetByID(id);
+
+            // Assert
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public void GetAllTest1()
+        {
+            // Act
+            var result = _repo.GetAll();
+
+            // Assert
+            Assert.Equal(3, result.Count());
+        }
+
+        [Fact]
+        public void UpdateStatusTest1()
+        {
+            // Arrange
+            int id = 1;
+
+            // Act
+            var result = _repo.RegisterStatus(id, true);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.True(result.IsOccupied);
+        }
+
+        [Fact]
+        public void UpdateStatusTest2()
+        {
+            // Arrange
+            int id = 2;
+
+            // Act
+            var result = _repo.RegisterStatus(id, false);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.False(result.IsOccupied);
+        }
+
+        [Fact]
+        public void UpdateStatusTest3()
+        {
+            // Arrange
+            int id = 99;
+
+            // Act
+            var result = _repo.RegisterStatus(id, true);
+
+            // Assert
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public void UpdateStatusTest4()
+        {
+            // Arrange
+            int id = 1;
+            DateTime before = DateTime.UtcNow;
+
+            // Act
+            var result = _repo.RegisterStatus(id, true);
+
+            DateTime after = DateTime.UtcNow;
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.NotNull(result.LastSensorLog);
+            Assert.InRange(result.LastSensorLog.Value, before, after);
+        }
+
+        [Fact]
+        public void UpdateStatusTest5()
+        {
+            // Arrange
+            int id = 1;
+
+            // Act
+            _repo.RegisterStatus(id, true);
+            var result = _repo.GetByID(id);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.True(result.IsOccupied);
+        }
+
+        [Fact]
+        public void UpdateStatusTest6()
+        {
+            // Arrange
+            int id = 1;
+            DateTime before = DateTime.UtcNow;
+
+            // Act
+            var result = _repo.RegisterStatus(id, false);
+            DateTime after = DateTime.UtcNow;
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.False(result.IsOccupied);
+            Assert.NotNull(result.LastSensorLog);
+            Assert.InRange(result.LastSensorLog.Value, before, after);
+        }
+    }
+}

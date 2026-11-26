@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Rest_Api.Model;
 
 namespace Rest_Api.Controllers
 {
@@ -6,21 +7,58 @@ namespace Rest_Api.Controllers
     [Route("[controller]")]
     public class ParkingController : ControllerBase
     {
-        private static readonly string[] Summaries =
-        [
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        ];
+        private readonly IParkingRepository _repo;
 
-        [HttpGet(Name = "GetWeatherForecast")]
-        public IEnumerable<WeatherForecast> Get()
+        public ParkingController(IParkingRepository repo)
         {
-            return Enumerable.Range(1, 5).Select(index => new WeatherForecast
-            {
-                Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                TemperatureC = Random.Shared.Next(-20, 55),
-                Summary = Summaries[Random.Shared.Next(Summaries.Length)]
-            })
-            .ToArray();
+            _repo = repo;
         }
+
+        //GET ALL PARKING SPACES
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [HttpGet]
+        public ActionResult<IEnumerable<ParkingSpace>> GetAll()
+        {
+            return Ok(_repo.GetAll());
+        }
+
+        //GET PARKING SPACE BY ID
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [HttpGet("{id}")]
+        public ActionResult<ParkingSpace> GetByID(int id)
+        {
+            var parkingSpace = _repo.GetByID(id);
+            if (parkingSpace == null)
+            {
+                return NotFound();
+            }
+            return Ok(parkingSpace);
+        }
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [HttpPost("{id}/status")]
+        public ActionResult<ParkingSpace> UpdateStatus(
+            int id, [FromBody] bool isOccupied)
+        {
+            var updatedParkingSpace =
+                _repo.RegisterStatus(id, isOccupied);
+
+            if (updatedParkingSpace == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(updatedParkingSpace);
+        }
+
+
+
+
+
+
     }
+
 }
+
