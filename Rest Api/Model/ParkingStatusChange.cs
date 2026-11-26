@@ -2,9 +2,9 @@
 {
     public class ParkingStatusChange
     {
-        public int id { get; set; }
-        public int parkingSpaceId { get; set; }
-        public bool? isOccupied { get; set; }
-        public DateTime timestamp { get; set; }
+        public int Id { get; set; }
+        public int ParkingSpaceId { get; set; }
+        public bool? IsOccupied { get; set; }
+        public DateTime Timestamp { get; set; }
     }
 }
