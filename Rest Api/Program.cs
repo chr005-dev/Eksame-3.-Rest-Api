@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rest_Api.Model;
 using Rest_Api.Repo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +12,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IParkingRepository, ParkingRepository>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(Secret.ConnectionString));
 
 var app = builder.Build();
 
