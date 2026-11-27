@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Rest_Api</RootNamespace>
+    <UserSecretsId>531d3f27-7c11-4b9c-8312-ccc28991a055</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

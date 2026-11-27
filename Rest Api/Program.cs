@@ -12,7 +12,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(Secret.ConnectionString));
+    options.UseSqlServer("DefaultConnection"));
 
 var app = builder.Build();
 
