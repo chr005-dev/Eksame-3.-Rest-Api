@@ -60,7 +60,18 @@ namespace Rest_Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ParkingSpaceId");
+
                     b.ToTable("ParkingStatusChanges");
+                });
+
+            modelBuilder.Entity("Rest_Api.Model.ParkingStatusChange", b =>
+                {
+                    b.HasOne("Rest_Api.Model.ParkingSpace", null)
+                        .WithMany()
+                        .HasForeignKey("ParkingSpaceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

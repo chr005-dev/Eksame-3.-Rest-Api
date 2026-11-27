@@ -21,14 +21,25 @@ namespace Rest_Api.Repo
             return _context.ParkingSpaces.ToList();
         }
 
-        public ParkingSpace? RegisterStatus(int id, bool IsOccupied)
+        public ParkingSpace? RegisterStatus(int id, bool isOccupied)
         {
             var parkingSpace = GetByID(id);
-            if (parkingSpace != null)
+
+            if (parkingSpace == null || parkingSpace.IsOccupied == isOccupied)
             {
-                parkingSpace.IsOccupied = IsOccupied;
-                _context.SaveChanges();
+                return parkingSpace;
             }
+
+            _context.ParkingStatusChanges.Add(new ParkingStatusChange
+            {
+                ParkingSpaceId = parkingSpace.Id,
+                IsOccupied = isOccupied,
+                Timestamp = DateTime.UtcNow
+            });
+
+            parkingSpace.IsOccupied = isOccupied;
+            _context.SaveChanges();
+
             return parkingSpace;
         }
 
