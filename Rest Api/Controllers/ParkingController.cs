@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Rest_Api.Model;
 
@@ -5,6 +6,7 @@ namespace Rest_Api.Controllers
 {
     [ApiController]
     [Route("[controller]")]
+    [EnableCors("AllowAny")]
     public class ParkingController : ControllerBase
     {
         private readonly IParkingRepository _repo;
