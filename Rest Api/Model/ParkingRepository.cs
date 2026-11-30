@@ -4,12 +4,21 @@
     
         public class ParkingRepository : IParkingRepository
         {
-            private readonly List<ParkingSpace> _parkingSpaces = new()
+        private readonly List<ParkingSpace> _parkingSpaces = new()
         {
-            new ParkingSpace { Id = 1, IsOccupied = false, LastSeenAt = DateTimeOffset.UtcNow },
-            new ParkingSpace { Id = 2, IsOccupied = false, LastSeenAt = DateTimeOffset.UtcNow },
-            new ParkingSpace { Id = 3, IsOccupied = true, LastSeenAt = DateTimeOffset.UtcNow }
-        };
+       new ParkingSpace
+{
+         Id = 1,
+        IsOccupied = false,
+        LastSensorLog = new DateTime(2026, 11, 26, 10, 30, 0, DateTimeKind.Utc) },
+            new ParkingSpace { Id = 2, IsOccupied = true, LastSensorLog = DateTime.UtcNow },
+            new ParkingSpace { Id = 3, IsOccupied = false, LastSensorLog = DateTime.UtcNow }
+            };
+
+
+
+
+
 
             public IEnumerable<ParkingSpace> GetAll()
             {
@@ -31,7 +40,7 @@
                 }
 
                 parkingSpace.IsOccupied = isOccupied;
-                parkingSpace.LastSeenAt = DateTimeOffset.UtcNow;
+                parkingSpace.LastSensorLog = DateTime.UtcNow;
 
                 return parkingSpace;
             }
