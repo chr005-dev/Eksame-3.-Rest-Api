@@ -33,8 +33,8 @@ namespace Rest_Api.Migrations
                     b.Property<bool?>("IsOccupied")
                         .HasColumnType("bit");
 
-                    b.Property<DateTimeOffset?>("LastSeenAt")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<DateTime?>("LastSensorLog")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
