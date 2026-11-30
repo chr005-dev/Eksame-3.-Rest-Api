@@ -43,8 +43,11 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer("DefaultConnection"));
+    options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 
