@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Rest_Api.Model;
+using Rest_Api.Repo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,7 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IParkingRepository, ParkingRepository>();
+builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer("DefaultConnection"));
 
 var app = builder.Build();
 
