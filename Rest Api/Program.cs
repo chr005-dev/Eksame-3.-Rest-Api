@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Rest_Api.Authentication;
 using Rest_Api.Model;
 using Rest_Api.Repo;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -13,6 +16,34 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
+var jwtSettings = builder.Configuration.GetSection("Jwt");
+var jwtKey = jwtSettings["Key"];
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtSettings["Issuer"],
+        ValidAudience = jwtSettings["Audience"],
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtKey) && Encoding.UTF8.GetByteCount(jwtKey) >= 32
+            ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+            : null
+    };
+})
+.AddScheme<AuthenticationSchemeOptions, RaspberryPiApiKeyHandler>(RaspberryPiApiKeyHandler.SchemeName, _ => { });
+
+builder.Services.AddAuthorization();
 
 // Add services to the container.
 builder.Services.AddCors(options =>
@@ -34,8 +65,6 @@ builder.Services.AddCors(options =>
 
 
 builder.Services.AddControllers();
-builder.Services.AddAuthentication()
-    .AddScheme<AuthenticationSchemeOptions, RaspberryPiApiKeyHandler>(RaspberryPiApiKeyHandler.SchemeName, _ => { });
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
