@@ -1,12 +1,12 @@
-using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Rest_Api.Authentication;
 using Rest_Api.Model;
 
 namespace Rest_Api.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    [EnableCors("AllowAny")]
     public class ParkingController : ControllerBase
     {
         private readonly IParkingRepository _repo;
@@ -40,6 +40,8 @@ namespace Rest_Api.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [Authorize(AuthenticationSchemes = RaspberryPiApiKeyHandler.SchemeName)]
         [HttpPost("{id}/status")]
         public ActionResult<ParkingSpace> UpdateStatus(
             int id, [FromBody] bool isOccupied)
