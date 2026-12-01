@@ -7,7 +7,7 @@
 
         IEnumerable<ParkingSpace> GetAll();
 
-       // IEnumerable<ParkingSpace> GetHistory(int id);
+       IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate);
 
         ParkingSpace? RegisterStatus(int id, bool isOccupied);
     }
