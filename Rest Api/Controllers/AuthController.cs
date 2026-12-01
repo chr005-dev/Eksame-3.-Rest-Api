@@ -28,7 +28,7 @@ namespace Rest_Api.Controllers
             var issuer = jwtSettings["Issuer"];
             var audience = jwtSettings["Audience"];
 
-            if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32 ||
+            if (string.IsNullOrWhiteSpace(secret) ||
                 string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password) ||
                 string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
             {
@@ -66,7 +66,7 @@ namespace Rest_Api.Controllers
                 issuer: issuer,
                 audience: audience,
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(2), // Token is valid for 2 hours
+                expires: DateTime.Now.AddHours(2), // Token is valid for 2 hours
                 signingCredentials: creds
             );
 

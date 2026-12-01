@@ -1,7 +1,9 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -83,6 +85,22 @@ public class ParkingStatusApiTests
     }
 
     [Fact]
+    public async Task ProductionCorsPreflightMatchesFrontendAccessContract()
+    {
+        using var factory = CreateFactory(TestKey);
+        using var client = CreateClient(factory);
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/Parking");
+        request.Headers.Add("Origin", "https://frontend.example");
+        request.Headers.Add("Access-Control-Request-Method", "GET");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal("*", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Contains("GET", response.Headers.GetValues("Access-Control-Allow-Methods").Single());
+    }
+
+    [Fact]
     public async Task ConfiguredLoginIssuesValidJwtWithoutAuthorizingSensorWrites()
     {
         var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -101,8 +119,20 @@ public class ParkingStatusApiTests
 
         using var response = await client.PostAsJsonAsync("/api/auth/login", new { username = "test-admin", password });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var responseJson = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(new[] { "role", "token" }, responseJson.RootElement.EnumerateObject()
+            .Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
         Assert.NotNull(login);
+        Assert.Equal("Admin", login.Role);
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(login.Token);
+        Assert.Equal("test-issuer", jwt.Issuer);
+        Assert.Contains("test-audience", jwt.Audiences);
+        Assert.Equal("test-admin", jwt.Subject);
+        Assert.Contains(jwt.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Name && claim.Value == "test-admin");
+        Assert.Contains(jwt.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Role && claim.Value == "Admin");
+        Assert.InRange(jwt.ValidTo, DateTime.UtcNow.AddMinutes(119), DateTime.UtcNow.AddMinutes(121));
 
         using var scope = factory.Services.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -119,14 +149,14 @@ public class ParkingStatusApiTests
     }
 
     [Fact]
-    public async Task MissingJwtSecretLeavesHealthAvailableButDisablesLogin()
+    public async Task LoginReturnsServiceUnavailableWhenRequiredConfigurationIsMissing()
     {
-        using var factory = CreateFactory(TestKey, builder => builder.UseSetting("Jwt:Key", ""));
+        using var factory = CreateFactory(TestKey);
         using var client = CreateClient(factory);
-        using var health = await client.GetAsync("/health");
-        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
-        using var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "test-admin", password = "unused" });
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, login.StatusCode);
+
+        using var response = await client.PostAsJsonAsync("/api/auth/login", new { username = "admin", password = "unused" });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     private sealed record LoginResponse(string Token, string Role);

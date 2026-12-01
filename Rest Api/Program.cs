@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Rest_Api.Authentication;
@@ -14,8 +13,6 @@ if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection before starting the API.");
 }
-
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var jwtKey = jwtSettings["Key"];
@@ -35,9 +32,8 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings["Issuer"],
         ValidAudience = jwtSettings["Audience"],
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-        IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtKey) && Encoding.UTF8.GetByteCount(jwtKey) >= 32
-            ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtKey)
+            ? new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey))
             : null
     };
 })
@@ -48,25 +44,12 @@ builder.Services.AddAuthorization();
 // Add services to the container.
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
-    {
-        if (allowedOrigins.Length > 0)
-        {
-            policy.WithOrigins(allowedOrigins);
-        }
-        else if (builder.Environment.IsDevelopment())
-        {
-            policy.AllowAnyOrigin();
-        }
-
-        policy.AllowAnyMethod().AllowAnyHeader();
-    });
+    options.AddPolicy("AllowAny", policy =>
+        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
 
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
@@ -81,39 +64,14 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-else
-{
-    var sqlLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SmartParking.Sql");
-    app.UseExceptionHandler(new ExceptionHandlerOptions
-    {
-        SuppressDiagnosticsCallback = context =>
-        {
-            for (Exception? error = context.Exception; error is not null; error = error.InnerException)
-            {
-                if (error is SqlException sqlError)
-                {
-                    // Log only numeric codes. SqlException messages can contain server and query details.
-                    var numbers = string.Join(", ", sqlError.Errors.Cast<SqlError>().Select(e => e.Number).Distinct());
-                    var traceId = System.Diagnostics.Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
-                    sqlLogger.LogError("SQL-fejl. Fejlnumre: {SqlErrorNumbers}. Sporings-id: {TraceId}.",
-                        numbers, traceId);
-                    return true;
-                }
-            }
-
-            return false;
-        }
-    });
-}
 
 app.UseHttpsRedirection();
 
-app.UseCors();
+app.UseCors("AllowAny");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health");
 
 app.Run();
