@@ -61,6 +61,14 @@ public class ParkingRepositoryDBTests
         Assert.DoesNotContain("[LastSeenAt]", sql);
     }
 
+    [Fact]
+    public void SqlServerModelMatchesMigrationSnapshot()
+    {
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
+
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
     [Theory]
     [InlineData(true, DateTimeKind.Utc)]
     [InlineData(true, DateTimeKind.Unspecified)]
