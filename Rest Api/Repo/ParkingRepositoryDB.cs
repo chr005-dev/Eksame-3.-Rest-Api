@@ -48,6 +48,24 @@ namespace Rest_Api.Repo
 
             return parkingSpace;
         }
+        public IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate)
+        {
+            var history = _context.ParkingStatusChanges.AsQueryable();
+            if (id != null)
+            {
+                history = history.Where(p => p.ParkingSpaceId == id);
+            }
+            if (startDate != null)
+            {
+                history = history.Where(p => p.Timestamp >= startDate);
+            }
+            if (endDate != null)
+            {
+                history = history.Where(p => p.Timestamp <= endDate);
+            }
+            return history.ToList();
+        }
+
 
     }
 }

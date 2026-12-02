@@ -42,8 +42,7 @@ namespace Rest_Api.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [Authorize(AuthenticationSchemes = RaspberryPiApiKeyHandler.SchemeName)]
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id}/status")]
         public ActionResult<ParkingSpace> UpdateStatus(
             int id, [FromBody] bool isOccupied)
@@ -58,8 +57,18 @@ namespace Rest_Api.Controllers
 
             return Ok(updatedParkingSpace);
         }
-
-
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [Authorize(Roles = "Admin")]
+        [HttpGet("history")]
+        public ActionResult<IEnumerable<ParkingStatusChange>> GetHistory(
+            [FromQuery] int? id,
+            [FromQuery] DateTime? startDate,
+            [FromQuery] DateTime? endDate)
+        {
+            var history = _repo.GetHistory(id, startDate, endDate);
+            return Ok(history);
+        }
 
 
 
