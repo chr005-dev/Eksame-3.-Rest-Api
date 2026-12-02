@@ -25,23 +25,47 @@ namespace Rest_Api.Repo
         {
             var parkingSpace = GetByID(id);
 
-            if (parkingSpace == null || parkingSpace.IsOccupied == isOccupied)
+            if (parkingSpace == null)
             {
-                return parkingSpace;
+                return null;
             }
 
-            _context.ParkingStatusChanges.Add(new ParkingStatusChange
-            {
-                ParkingSpaceId = parkingSpace.Id,
-                IsOccupied = isOccupied,
-                Timestamp = DateTime.UtcNow
-            });
+            var registeredAt = DateTime.UtcNow;
+            parkingSpace.LastSensorLog = registeredAt;
 
-            parkingSpace.IsOccupied = isOccupied;
+            if (parkingSpace.IsOccupied != isOccupied)
+            {
+                _context.ParkingStatusChanges.Add(new ParkingStatusChange
+                {
+                    ParkingSpaceId = parkingSpace.Id,
+                    IsOccupied = isOccupied,
+                    Timestamp = registeredAt
+                });
+
+                parkingSpace.IsOccupied = isOccupied;
+            }
             _context.SaveChanges();
 
             return parkingSpace;
         }
+        public IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate)
+        {
+            var history = _context.ParkingStatusChanges.AsQueryable();
+            if (id != null)
+            {
+                history = history.Where(p => p.ParkingSpaceId == id);
+            }
+            if (startDate != null)
+            {
+                history = history.Where(p => p.Timestamp >= startDate);
+            }
+            if (endDate != null)
+            {
+                history = history.Where(p => p.Timestamp <= endDate);
+            }
+            return history.ToList();
+        }
+
 
     }
 }

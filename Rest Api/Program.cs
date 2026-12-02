@@ -1,14 +1,21 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Rest_Api.Authentication;
 using Rest_Api.Model;
 using Rest_Api.Repo;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection before starting the API.");
+}
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-var key = Encoding.ASCII.GetBytes(jwtSettings["Key"]!);
+var jwtKey = jwtSettings["Key"];
 
 builder.Services.AddAuthentication(options =>
 {
@@ -25,16 +32,20 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings["Issuer"],
         ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(key)
+        IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtKey)
+            ? new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey))
+            : null
     };
-});
+})
+.AddScheme<AuthenticationSchemeOptions, RaspberryPiApiKeyHandler>(RaspberryPiApiKeyHandler.SchemeName, _ => { });
 
 builder.Services.AddAuthorization();
 
 // Add services to the container.
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAny", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    options.AddPolicy("AllowAny", policy =>
+        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
 
@@ -42,9 +53,6 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
-
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
@@ -61,6 +69,7 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowAny");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

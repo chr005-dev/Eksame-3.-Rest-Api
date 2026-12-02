@@ -15,12 +15,16 @@
             new ParkingSpace { Id = 3, IsOccupied = false, LastSensorLog = DateTime.UtcNow }
             };
 
+        private readonly List<ParkingStatusChange> _parkingStatusChanges = new();
+
+        
 
 
 
 
 
-            public IEnumerable<ParkingSpace> GetAll()
+
+        public IEnumerable<ParkingSpace> GetAll()
             {
                 return _parkingSpaces;
             }
@@ -45,9 +49,29 @@
                 return parkingSpace;
             }
 
-           /* public IEnumerable<ParkingStatusChange> GetHistory(int id)
+           public IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate)
+        {
+            if (startDate > endDate && startDate != null && endDate != null)
             {
-                throw new NotImplementedException();
-            } */
+                throw new ArgumentException("Start dato kan ikke være større end end dato.");
+
+            }
+            IEnumerable<ParkingStatusChange> history = _parkingStatusChanges.AsReadOnly();
+            if (id != null)
+            {
+                history = history.Where(p => p.ParkingSpaceId == id);
+            }
+           
+            if (startDate != null)
+            {
+                history = history.Where(p => p.Timestamp >= startDate);
+            }
+            if (endDate != null)
+            {
+                history = history.Where(p => p.Timestamp <= endDate);
+            }
+            return history;
+
         }
+    }
     }
