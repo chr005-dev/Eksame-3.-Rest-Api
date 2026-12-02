@@ -3,6 +3,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Security.Cryptography;
 
 namespace Rest_Api.Controllers
 {
@@ -20,23 +21,36 @@ namespace Rest_Api.Controllers
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginRequest login)
         {
-            // 1. Validate the user (In a real scenario, check your database here)
-            // Here we use a simple hardcoded check:
-            if (login.Username == "admin" && login.Password == "1234")
+            var jwtSettings = _config.GetSection("Jwt");
+            var secret = jwtSettings["Key"];
+            var username = jwtSettings["AdminUsername"];
+            var password = jwtSettings["AdminPassword"];
+            var issuer = jwtSettings["Issuer"];
+            var audience = jwtSettings["Audience"];
+
+            if (string.IsNullOrWhiteSpace(secret) ||
+                string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password) ||
+                string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
             {
-                var role = "Admin";
-                var token = GenerateJwtToken(login.Username, role);
-                return Ok(new { token, role });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
             }
 
+            if (!string.Equals(login.Username, username, StringComparison.Ordinal) ||
+                string.IsNullOrEmpty(login.Password) ||
+                !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(password)), SHA256.HashData(Encoding.UTF8.GetBytes(login.Password))))
+            {
+                return Unauthorized("Invalid credentials.");
+            }
 
-            return Unauthorized("Invalid username or password.");
+            const string role = "Admin";
+            var token = GenerateJwtToken(username, role, secret, issuer, audience);
+
+            return Ok(new { token, role });
         }
 
-        private string GenerateJwtToken(string username, string role)
+        private static string GenerateJwtToken(string username, string role, string secret, string issuer, string audience)
         {
-            var jwtSettings = _config.GetSection("Jwt");
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]!));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             // Claims are the pieces of information "baked" into the token
@@ -49,8 +63,8 @@ namespace Rest_Api.Controllers
             };
 
             var token = new JwtSecurityToken(
-                issuer: jwtSettings["Issuer"],
-                audience: jwtSettings["Audience"],
+                issuer: issuer,
+                audience: audience,
                 claims: claims,
                 expires: DateTime.Now.AddHours(2), // Token is valid for 2 hours
                 signingCredentials: creds

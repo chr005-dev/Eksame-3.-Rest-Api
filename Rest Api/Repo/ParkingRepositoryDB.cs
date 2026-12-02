@@ -25,19 +25,25 @@ namespace Rest_Api.Repo
         {
             var parkingSpace = GetByID(id);
 
-            if (parkingSpace == null || parkingSpace.IsOccupied == isOccupied)
+            if (parkingSpace == null)
             {
-                return parkingSpace;
+                return null;
             }
 
-            _context.ParkingStatusChanges.Add(new ParkingStatusChange
-            {
-                ParkingSpaceId = parkingSpace.Id,
-                IsOccupied = isOccupied,
-                Timestamp = DateTime.UtcNow
-            });
+            var registeredAt = DateTime.UtcNow;
+            parkingSpace.LastSensorLog = registeredAt;
 
-            parkingSpace.IsOccupied = isOccupied;
+            if (parkingSpace.IsOccupied != isOccupied)
+            {
+                _context.ParkingStatusChanges.Add(new ParkingStatusChange
+                {
+                    ParkingSpaceId = parkingSpace.Id,
+                    IsOccupied = isOccupied,
+                    Timestamp = registeredAt
+                });
+
+                parkingSpace.IsOccupied = isOccupied;
+            }
             _context.SaveChanges();
 
             return parkingSpace;
