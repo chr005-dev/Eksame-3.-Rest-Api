@@ -61,7 +61,7 @@
             {
                 history = history.Where(p => p.ParkingSpaceId == id);
             }
-            return history;
+           
             if (startDate != null)
             {
                 history = history.Where(p => p.Timestamp >= startDate);
