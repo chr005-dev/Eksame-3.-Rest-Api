@@ -42,7 +42,9 @@ namespace Rest_Api.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [Authorize(Roles = "Admin")]
+        // Sensor status writes must use the Raspberry Pi API-key scheme explicitly.
+        // JWT Bearer auth remains the default for other endpoints and does not grant access here.
+        [Authorize(AuthenticationSchemes = RaspberryPiApiKeyHandler.SchemeName)]
         [HttpPost("{id}/status")]
         public ActionResult<ParkingSpace> UpdateStatus(
             int id, [FromBody] bool isOccupied)
