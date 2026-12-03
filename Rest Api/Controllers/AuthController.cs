@@ -18,6 +18,8 @@ namespace Rest_Api.Controllers
             _config = config;
         }
 
+        //  POST /<AuthController>/login
+        //  Recieves login request and check if fits login in config.
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginRequest login)
         {

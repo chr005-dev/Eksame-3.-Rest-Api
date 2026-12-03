@@ -18,7 +18,8 @@ namespace Rest_Api.Controllers
             _repo = repo;
         }
 
-        //GET ALL PARKING SPACES
+        //  GET /<ParkingController>
+        //  Gets all parking spaces.
         [ProducesResponseType(StatusCodes.Status200OK)]
         [HttpGet]
         public ActionResult<IEnumerable<ParkingSpace>> GetAll()
@@ -26,7 +27,8 @@ namespace Rest_Api.Controllers
             return Ok(_repo.GetAll());
         }
 
-        //GET PARKING SPACE BY ID
+        //  GET /<ParkingController>/1
+        //  Gets parkingspace of specifik ID.
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [HttpGet("{id}")]
@@ -39,16 +41,17 @@ namespace Rest_Api.Controllers
             }
             return Ok(parkingSpace);
         }
+
+        //  POST /<ParkingController>/1/status
+        //  Updates the parkingspaces status and makes a new object to document status history.
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [Authorize(Roles = "Admin")]
         [HttpPost("{id}/status")]
-        public ActionResult<ParkingSpace> UpdateStatus(
-            int id, [FromBody] bool isOccupied)
+        public ActionResult<ParkingSpace> UpdateStatus(int id, [FromBody] bool isOccupied)
         {
-            var updatedParkingSpace =
-                _repo.RegisterStatus(id, isOccupied);
+            var updatedParkingSpace = _repo.RegisterStatus(id, isOccupied);
 
             if (updatedParkingSpace == null)
             {
@@ -57,6 +60,9 @@ namespace Rest_Api.Controllers
 
             return Ok(updatedParkingSpace);
         }
+
+        //  GET /<ParkingController>/history
+        //  Gets all of the statuschange history.
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [Authorize(Roles = "Admin")]
@@ -69,9 +75,6 @@ namespace Rest_Api.Controllers
             var history = _repo.GetHistory(id, startDate, endDate);
             return Ok(history);
         }
-
-
-
 
     }
 

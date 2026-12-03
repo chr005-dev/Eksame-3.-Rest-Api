@@ -8,12 +8,15 @@ using Rest_Api.Repo;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Database Connection.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection before starting the API.");
 }
 
+//  Jwt and Jwt token setup.
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var jwtKey = jwtSettings["Key"];
 
@@ -48,9 +51,7 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
 
