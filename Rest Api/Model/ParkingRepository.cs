@@ -4,16 +4,19 @@
     
         public class ParkingRepository : IParkingRepository
         {
+
+        private int _idNext = 4;
         private readonly List<ParkingSpace> _parkingSpaces = new()
         {
-       new ParkingSpace
-{
-         Id = 1,
-        IsOccupied = false,
-        LastSensorLog = new DateTime(2026, 11, 26, 10, 30, 0, DateTimeKind.Utc) },
+            new ParkingSpace
+            {
+                Id = 1,
+                IsOccupied = false,
+                LastSensorLog = new DateTime(2026, 11, 26, 10, 30, 0, DateTimeKind.Utc)
+            },
             new ParkingSpace { Id = 2, IsOccupied = true, LastSensorLog = DateTime.UtcNow },
             new ParkingSpace { Id = 3, IsOccupied = false, LastSensorLog = DateTime.UtcNow }
-            };
+        };
 
         private readonly List<ParkingStatusChange> _parkingStatusChanges = new();
 
@@ -25,14 +28,20 @@
 
 
         public IEnumerable<ParkingSpace> GetAll()
+        {
+            lock (_parkingSpaces)
             {
-                return _parkingSpaces;
+                return _parkingSpaces.ToArray();
             }
+        }
 
-            public ParkingSpace? GetByID(int id)
+        public ParkingSpace? GetByID(int id)
+        {
+            lock (_parkingSpaces)
             {
                 return _parkingSpaces.FirstOrDefault(p => p.Id == id);
             }
+        }
 
             public ParkingSpace? RegisterStatus(int id, bool isOccupied)
             {
@@ -72,6 +81,16 @@
             }
             return history;
 
+        }
+
+        public ParkingSpace Create(ParkingSpaceType type)
+        {
+            lock (_parkingSpaces)
+            {
+                var parkingSpace = new ParkingSpace { Id = _idNext++, Type = type };
+                _parkingSpaces.Add(parkingSpace);
+                return parkingSpace;
+            }
         }
     }
     }

@@ -104,15 +104,7 @@ public class ParkingStatusApiTests
     public async Task ConfiguredLoginIssuesValidJwtWithoutAuthorizingSensorWrites()
     {
         var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        using var factory = CreateFactory(TestKey, builder =>
-        {
-            builder.UseSetting("Jwt:Key", secret);
-            builder.UseSetting("Jwt:AdminUsername", "test-admin");
-            builder.UseSetting("Jwt:AdminPassword", password);
-            builder.UseSetting("Jwt:Issuer", "test-issuer");
-            builder.UseSetting("Jwt:Audience", "test-audience");
-        });
+        using var factory = CreateAdminFactory(password);
         using var client = CreateClient(factory);
         using var rejectedLogin = await client.PostAsJsonAsync("/api/auth/login", new { username = "test-admin", password = "wrong" });
         Assert.Equal(HttpStatusCode.Unauthorized, rejectedLogin.StatusCode);
@@ -159,7 +151,49 @@ public class ParkingStatusApiTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
+    [Fact]
+    public async Task CreatesParkingSpacesWithTextTypesAndRejectsOtherValues()
+    {
+        var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        using var factory = CreateAdminFactory(password);
+        using var client = CreateClient(factory);
+        using var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new { username = "test-admin", password });
+        loginResponse.EnsureSuccessStatusCode();
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.NotNull(login);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+
+        foreach (var type in new[] { "normal", "el", "handicappet" })
+        {
+            using var response = await client.PostAsJsonAsync("/Parking", new { type });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal(type, created.RootElement.GetProperty("type").GetString());
+
+            var location = response.Headers.Location;
+            Assert.NotNull(location);
+            using var fetched = JsonDocument.Parse(await client.GetStringAsync(location));
+            Assert.Equal(type, fetched.RootElement.GetProperty("type").GetString());
+        }
+
+        foreach (var input in new object[] { new { }, new { type = "andet" }, new { type = 1 } })
+        {
+            using var response = await client.PostAsJsonAsync("/Parking", input);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
     private sealed record LoginResponse(string Token, string Role);
+
+    private static WebApplicationFactory<ParkingController> CreateAdminFactory(string password) =>
+        CreateFactory(TestKey, builder =>
+        {
+            builder.UseSetting("Jwt:Key", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+            builder.UseSetting("Jwt:AdminUsername", "test-admin");
+            builder.UseSetting("Jwt:AdminPassword", password);
+            builder.UseSetting("Jwt:Issuer", "test-issuer");
+            builder.UseSetting("Jwt:Audience", "test-audience");
+        });
 
     private static WebApplicationFactory<ParkingController> CreateFactory(string configuredKey, Action<IWebHostBuilder>? configure = null) =>
         new WebApplicationFactory<ParkingController>().WithWebHostBuilder(builder =>

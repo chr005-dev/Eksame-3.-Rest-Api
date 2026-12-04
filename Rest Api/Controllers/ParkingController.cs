@@ -72,10 +72,33 @@ namespace Rest_Api.Controllers
             return Ok(history);
         }
 
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        public ActionResult<ParkingSpace> Create([FromBody] CreateParkingSpaceRequest request)
+        {
+            ParkingSpaceType? type = request.Type switch
+            {
+                "normal" => ParkingSpaceType.Normal,
+                "el" => ParkingSpaceType.El,
+                "handicappet" => ParkingSpaceType.Handicappet,
+                _ => null
+            };
 
+            if (type is null)
+            {
+                return BadRequest("Vælg normal, el eller handicappet.");
+            }
 
+            var plads = _repo.Create(type.Value);
+            return CreatedAtAction(nameof(GetByID), new { id = plads.Id }, plads);
+        }
 
     }
 
+    public sealed record CreateParkingSpaceRequest(string? Type);
 }
 
