@@ -34,7 +34,11 @@ namespace Rest_Api.Migrations
                         .HasColumnType("bit");
 
                     b.Property<DateTime?>("LastSensorLog")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastSensorLog");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

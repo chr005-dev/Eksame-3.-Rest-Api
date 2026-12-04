@@ -1,6 +1,8 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Rest_Api.Model;
 using Rest_Api.Repo;
 
@@ -67,6 +69,31 @@ public class ParkingRepositoryDBTests
         using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
 
         Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
+    public void ParkingTypeMigrationDefaultsExistingSpacesToNormal()
+    {
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
+        var sql = context.GetService<IMigrator>().GenerateScript(
+            fromMigration: "20261130095436_RenameLastSeenAtToLastSensorLog",
+            toMigration: "20261203123000_AddParkingSpaceType");
+
+        Assert.Contains("[Type] nvarchar(11) NOT NULL DEFAULT N'normal'", sql);
+    }
+
+    [Theory]
+    [InlineData(ParkingSpaceType.Normal, "normal")]
+    [InlineData(ParkingSpaceType.El, "el")]
+    [InlineData(ParkingSpaceType.Handicappet, "handicappet")]
+    public void SqlServerStoresParkingTypeAsLowercaseText(ParkingSpaceType type, string expected)
+    {
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
+        var property = context.Model.FindEntityType(typeof(ParkingSpace))!.FindProperty(nameof(ParkingSpace.Type))!;
+        var converter = property.GetRelationalTypeMapping().Converter!;
+
+        Assert.Equal(expected, converter.ConvertToProvider(type));
+        Assert.Equal(type, converter.ConvertFromProvider(expected));
     }
 
     [Theory]

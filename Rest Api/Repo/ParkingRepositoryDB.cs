@@ -48,6 +48,7 @@ namespace Rest_Api.Repo
 
             return parkingSpace;
         }
+
         public IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate)
         {
             var history = _context.ParkingStatusChanges.AsQueryable();
@@ -66,6 +67,13 @@ namespace Rest_Api.Repo
             return history.ToList();
         }
 
+        public ParkingSpace Create(ParkingSpaceType type)
+        {
+            var parkingSpace = new ParkingSpace { Type = type };
+            _context.ParkingSpaces.Add(parkingSpace);
+            _context.SaveChanges();
+            return parkingSpace;
+        }
 
     }
 }
