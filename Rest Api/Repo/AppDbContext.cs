@@ -22,6 +22,10 @@ namespace Rest_Api.Repo
                 .HasColumnName(nameof(ParkingSpace.LastSensorLog))
                 .HasConversion(utcTimestamp);
 
+            modelBuilder.Entity<ParkingSpace>()
+                .HasIndex(space => space.SpaceNumber)
+                .IsUnique();
+
             modelBuilder.Entity<ParkingStatusChange>()
                 .Property(change => change.Timestamp)
                 .HasConversion(utcTimestamp);

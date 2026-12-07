@@ -37,10 +37,16 @@ namespace Rest_Api.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("LastSensorLog");
 
+                    b.Property<int>("SpaceNumber")
+                        .HasColumnType("int");
+
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SpaceNumber")
+                        .IsUnique();
 
                     b.ToTable("ParkingSpaces");
                 });
