@@ -1,4 +1,6 @@
-﻿using Rest_Api.Model;
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Rest_Api.Model;
 
 namespace Rest_Api.Repo
 {
@@ -67,12 +69,23 @@ namespace Rest_Api.Repo
             return history.ToList();
         }
 
-        public ParkingSpace Create(ParkingSpaceType type)
+        public ParkingSpace? Create(ParkingSpaceType type, int spaceNumber)
         {
-            var parkingSpace = new ParkingSpace { Type = type };
-            _context.ParkingSpaces.Add(parkingSpace);
-            _context.SaveChanges();
-            return parkingSpace;
+            var parkingSpace = new ParkingSpace { Type = type, SpaceNumber = spaceNumber };
+            var entry = _context.ParkingSpaces.Add(parkingSpace);
+
+            try
+            {
+                _context.SaveChanges();
+                return parkingSpace;
+            }
+            catch (DbUpdateException exception) when (
+                exception.InnerException is SqlException { Number: 2601 } sqlException &&
+                sqlException.Message.Contains("IX_ParkingSpaces_SpaceNumber", StringComparison.Ordinal))
+            {
+                entry.State = EntityState.Detached;
+                return null;
+            }
         }
 
     }

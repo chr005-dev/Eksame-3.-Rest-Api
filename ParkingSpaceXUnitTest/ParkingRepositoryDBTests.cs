@@ -77,16 +77,16 @@ public class ParkingRepositoryDBTests
         using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
         var sql = context.GetService<IMigrator>().GenerateScript(
             fromMigration: "20261130095436_RenameLastSeenAtToLastSensorLog",
-            toMigration: "20261203123000_AddParkingSpaceType");
+            toMigration: "20261204090536_AddParkingSpaceType");
 
-        Assert.Contains("[Type] nvarchar(11) NOT NULL DEFAULT N'normal'", sql);
+        Assert.Contains($"[Type] int NOT NULL DEFAULT {(int)ParkingSpaceType.Normal}", sql);
     }
 
     [Theory]
-    [InlineData(ParkingSpaceType.Normal, "normal")]
-    [InlineData(ParkingSpaceType.El, "el")]
-    [InlineData(ParkingSpaceType.Handicappet, "handicappet")]
-    public void SqlServerStoresParkingTypeAsLowercaseText(ParkingSpaceType type, string expected)
+    [InlineData(ParkingSpaceType.Normal, 0)]
+    [InlineData(ParkingSpaceType.El, 1)]
+    [InlineData(ParkingSpaceType.Handicappet, 2)]
+    public void SqlServerStoresParkingTypeAsAnInteger(ParkingSpaceType type, int expected)
     {
         using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
         var property = context.Model.FindEntityType(typeof(ParkingSpace))!.FindProperty(nameof(ParkingSpace.Type))!;

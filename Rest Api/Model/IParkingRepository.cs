@@ -11,6 +11,6 @@
 
         ParkingSpace? RegisterStatus(int id, bool isOccupied);
 
-        ParkingSpace Create(ParkingSpaceType type);
+        ParkingSpace? Create(ParkingSpaceType type, int spaceNumber);
     }
 }

@@ -76,6 +76,7 @@ namespace Rest_Api.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [HttpPost]
         [Authorize(Roles = "Admin")]
         public ActionResult<ParkingSpace> Create([FromBody] CreateParkingSpaceRequest request)
@@ -93,12 +94,22 @@ namespace Rest_Api.Controllers
                 return BadRequest("Vælg normal, el eller handicappet.");
             }
 
-            var plads = _repo.Create(type.Value);
+            if (request.SpaceNumber <= 0)
+            {
+                return BadRequest("Pladsnummeret skal være større end 0.");
+            }
+
+            var plads = _repo.Create(type.Value, request.SpaceNumber);
+            if (plads is null)
+            {
+                return Conflict(new { message = "Pladsnummeret er allerede i brug." });
+            }
+
             return CreatedAtAction(nameof(GetByID), new { id = plads.Id }, plads);
         }
 
     }
 
-    public sealed record CreateParkingSpaceRequest(string? Type);
+    public sealed record CreateParkingSpaceRequest(string? Type, int SpaceNumber);
 }
 

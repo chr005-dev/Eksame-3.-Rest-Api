@@ -11,11 +11,12 @@
             new ParkingSpace
             {
                 Id = 1,
+                SpaceNumber = 1,
                 IsOccupied = false,
                 LastSensorLog = new DateTime(2026, 11, 26, 10, 30, 0, DateTimeKind.Utc)
             },
-            new ParkingSpace { Id = 2, IsOccupied = true, LastSensorLog = DateTime.UtcNow },
-            new ParkingSpace { Id = 3, IsOccupied = false, LastSensorLog = DateTime.UtcNow }
+            new ParkingSpace { Id = 2, SpaceNumber = 2, IsOccupied = true, LastSensorLog = DateTime.UtcNow },
+            new ParkingSpace { Id = 3, SpaceNumber = 3, IsOccupied = false, LastSensorLog = DateTime.UtcNow }
         };
 
         private readonly List<ParkingStatusChange> _parkingStatusChanges = new();
@@ -83,11 +84,16 @@
 
         }
 
-        public ParkingSpace Create(ParkingSpaceType type)
+        public ParkingSpace? Create(ParkingSpaceType type, int spaceNumber)
         {
             lock (_parkingSpaces)
             {
-                var parkingSpace = new ParkingSpace { Id = _idNext++, Type = type };
+                if (_parkingSpaces.Any(space => space.SpaceNumber == spaceNumber))
+                {
+                    return null;
+                }
+
+                var parkingSpace = new ParkingSpace { Id = _idNext++, Type = type, SpaceNumber = spaceNumber };
                 _parkingSpaces.Add(parkingSpace);
                 return parkingSpace;
             }

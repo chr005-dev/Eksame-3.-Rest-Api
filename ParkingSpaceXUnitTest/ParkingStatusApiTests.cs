@@ -163,9 +163,9 @@ public class ParkingStatusApiTests
         Assert.NotNull(login);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
 
-        foreach (var type in new[] { "normal", "el", "handicappet" })
+        foreach (var (type, spaceNumber) in new[] { ("normal", 41), ("el", 42), ("handicappet", 43) })
         {
-            using var response = await client.PostAsJsonAsync("/Parking", new { type });
+            using var response = await client.PostAsJsonAsync("/Parking", new { type, spaceNumber });
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.Equal(type, created.RootElement.GetProperty("type").GetString());
@@ -176,7 +176,12 @@ public class ParkingStatusApiTests
             Assert.Equal(type, fetched.RootElement.GetProperty("type").GetString());
         }
 
-        foreach (var input in new object[] { new { }, new { type = "andet" }, new { type = 1 } })
+        foreach (var input in new object[]
+        {
+            new { spaceNumber = 44 },
+            new { type = "andet", spaceNumber = 44 },
+            new { type = 1, spaceNumber = 44 }
+        })
         {
             using var response = await client.PostAsJsonAsync("/Parking", input);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

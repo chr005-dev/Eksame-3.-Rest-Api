@@ -68,9 +68,11 @@ namespace ParkingSpaceXUnitTest
         [Fact]
         public void CreateAssignsDistinctIdsAndKeepsTheSelectedType()
         {
-            var electricSpace = _repo.Create(ParkingSpaceType.El);
-            var accessibleSpace = _repo.Create(ParkingSpaceType.Handicappet);
+            var electricSpace = _repo.Create(ParkingSpaceType.El, 42);
+            var accessibleSpace = _repo.Create(ParkingSpaceType.Handicappet, 43);
 
+            Assert.NotNull(electricSpace);
+            Assert.NotNull(accessibleSpace);
             Assert.NotEqual(electricSpace.Id, accessibleSpace.Id);
             Assert.Equal(ParkingSpaceType.El, _repo.GetByID(electricSpace.Id)?.Type);
             Assert.Equal(ParkingSpaceType.Handicappet, _repo.GetByID(accessibleSpace.Id)?.Type);
