@@ -52,6 +52,30 @@ public class ParkingRepositoryDBTests
     }
 
     [Fact]
+    public void DeleteRemovesOnlyTheSelectedSpaceAndItsHistory()
+    {
+        using var context = new AppDbContext(CreateInMemoryOptions());
+        var repository = new ParkingRepositoryDB(context);
+        var removed = repository.Create(ParkingSpaceType.Normal, 42)!;
+        var kept = repository.Create(ParkingSpaceType.El, 8)!;
+        repository.RegisterStatus(removed.Id, true);
+        repository.RegisterStatus(removed.Id, false);
+        repository.RegisterStatus(kept.Id, true);
+
+        Assert.True(repository.Delete(removed.Id));
+
+        Assert.Null(repository.GetByID(removed.Id));
+        Assert.Equal(kept.Id, Assert.Single(repository.GetAll()).Id);
+        Assert.Null(repository.RegisterStatus(removed.Id, false));
+        Assert.False(repository.Delete(removed.Id));
+        Assert.Empty(repository.GetHistory(removed.Id, null, null));
+        Assert.Single(repository.GetHistory(kept.Id, null, null));
+        var replacement = repository.Create(ParkingSpaceType.Handicappet, 42)!;
+        Assert.NotEqual(removed.Id, replacement.Id);
+        Assert.Empty(repository.GetHistory(replacement.Id, null, null));
+    }
+
+    [Fact]
     public void SqlServerParkingSpaceQueryUsesExistingLastSensorLogColumn()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options;
@@ -69,6 +93,18 @@ public class ParkingRepositoryDBTests
         using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
 
         Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
+    public void CascadeDeleteMigrationRemovesPreviouslyDeletedSpacesAfterEnablingCascade()
+    {
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options);
+        var sql = context.GetService<IMigrator>().GenerateScript(
+            fromMigration: "SoftDeleteParkingSpace", toMigration: "CascadeDeleteParkingStatusChanges");
+
+        var cascade = sql.IndexOf("REFERENCES [ParkingSpaces] ([Id]) ON DELETE CASCADE", StringComparison.Ordinal);
+        var delete = sql.IndexOf("DELETE FROM [ParkingSpaces] WHERE [IsDeleted] = 1", StringComparison.Ordinal);
+        Assert.True(cascade >= 0 && delete > cascade);
     }
 
     [Fact]

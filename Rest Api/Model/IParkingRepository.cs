@@ -12,5 +12,7 @@
         ParkingSpace? RegisterStatus(int id, bool isOccupied);
 
         ParkingSpace? Create(ParkingSpaceType type, int spaceNumber);
+
+        bool Delete(int id);
     }
 }

@@ -46,7 +46,17 @@ namespace Rest_Api.Repo
 
                 parkingSpace.IsOccupied = isOccupied;
             }
-            _context.SaveChanges();
+            try
+            {
+                _context.SaveChanges();
+            }
+            catch (DbUpdateException exception) when (
+                exception is DbUpdateConcurrencyException ||
+                (exception.InnerException is SqlException { Number: 547 } sqlException &&
+                    sqlException.Message.Contains("FK_ParkingStatusChanges_ParkingSpaces_ParkingSpaceId", StringComparison.Ordinal)))
+            {
+                return null;
+            }
 
             return parkingSpace;
         }
@@ -88,5 +98,25 @@ namespace Rest_Api.Repo
             }
         }
 
+        public bool Delete(int id)
+        {
+            var parkingSpace = GetByID(id);
+            if (parkingSpace is null)
+            {
+                return false;
+            }
+
+            _context.ParkingSpaces.Remove(parkingSpace);
+
+            try
+            {
+                _context.SaveChanges();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
+        }
     }
 }

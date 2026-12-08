@@ -8,8 +8,10 @@ using Rest_Api.Repo;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+var useInMemoryRepository = builder.Environment.IsDevelopment()
+    && builder.Configuration.GetValue<bool>("Parking:UseInMemoryRepository");
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrWhiteSpace(connectionString))
+if (!useInMemoryRepository && string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection before starting the API.");
 }
@@ -52,10 +54,16 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+if (useInMemoryRepository)
+{
+    builder.Services.AddSingleton<IParkingRepository, ParkingRepository>();
+}
+else
+{
+    builder.Services.AddScoped<IParkingRepository, ParkingRepositoryDB>();
+    builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+}
 
 var app = builder.Build();
 

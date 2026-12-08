@@ -34,7 +34,7 @@ namespace Rest_Api.Repo
                 .HasOne<ParkingSpace>()
                 .WithMany()
                 .HasForeignKey(change => change.ParkingSpaceId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .OnDelete(DeleteBehavior.Cascade);
         }
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {

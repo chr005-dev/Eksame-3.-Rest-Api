@@ -108,6 +108,21 @@ namespace Rest_Api.Controllers
             return CreatedAtAction(nameof(GetByID), new { id = plads.Id }, plads);
         }
 
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Delete(int id)
+        {
+            if (!_repo.Delete(id))
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
     }
 
     public sealed record CreateParkingSpaceRequest(string? Type, int SpaceNumber);

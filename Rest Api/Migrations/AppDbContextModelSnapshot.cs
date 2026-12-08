@@ -80,7 +80,7 @@ namespace Rest_Api.Migrations
                     b.HasOne("Rest_Api.Model.ParkingSpace", null)
                         .WithMany()
                         .HasForeignKey("ParkingSpaceId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618
