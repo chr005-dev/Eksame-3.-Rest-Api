@@ -152,6 +152,32 @@ public class ParkingStatusApiTests
     }
 
     [Fact]
+    public async Task OnlyAdminCanDeleteParkingSpace()
+    {
+        var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        using var factory = CreateAdminFactory(password);
+        using var client = CreateClient(factory);
+        using var sensorRequest = new HttpRequestMessage(HttpMethod.Delete, "/Parking/1");
+        sensorRequest.Headers.Add("X-Api-Key", TestKey);
+        using var denied = await client.SendAsync(sensorRequest);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+
+        using var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new { username = "test-admin", password });
+        loginResponse.EnsureSuccessStatusCode();
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.NotNull(login);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+
+        using var deleted = await client.DeleteAsync("/Parking/1");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        var remaining = await client.GetFromJsonAsync<ParkingSpace[]>("/Parking");
+        Assert.NotNull(remaining);
+        Assert.DoesNotContain(remaining, space => space.Id == 1);
+        using var missing = await client.DeleteAsync("/Parking/1");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task CreatesParkingSpacesWithTextTypesAndRejectsOtherValues()
     {
         var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));

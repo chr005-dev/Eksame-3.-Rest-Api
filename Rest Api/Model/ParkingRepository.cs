@@ -6,6 +6,7 @@
         {
 
         private int _idNext = 4;
+        private int _nextStatusChangeId = 1;
         private readonly List<ParkingSpace> _parkingSpaces = new()
         {
             new ParkingSpace
@@ -44,7 +45,9 @@
             }
         }
 
-            public ParkingSpace? RegisterStatus(int id, bool isOccupied)
+        public ParkingSpace? RegisterStatus(int id, bool isOccupied)
+        {
+            lock (_parkingSpaces)
             {
                 var parkingSpace = GetByID(id);
 
@@ -53,11 +56,24 @@
                     return null;
                 }
 
-                parkingSpace.IsOccupied = isOccupied;
-                parkingSpace.LastSensorLog = DateTime.UtcNow;
+                var registeredAt = DateTime.UtcNow;
+                parkingSpace.LastSensorLog = registeredAt;
+
+                if (parkingSpace.IsOccupied != isOccupied)
+                {
+                    _parkingStatusChanges.Add(new ParkingStatusChange
+                    {
+                        Id = _nextStatusChangeId++,
+                        ParkingSpaceId = parkingSpace.Id,
+                        IsOccupied = isOccupied,
+                        Timestamp = registeredAt
+                    });
+                    parkingSpace.IsOccupied = isOccupied;
+                }
 
                 return parkingSpace;
             }
+        }
 
            public IEnumerable<ParkingStatusChange> GetHistory(int? id, DateTime? startDate, DateTime? endDate)
         {
@@ -66,7 +82,11 @@
                 throw new ArgumentException("Start dato kan ikke være større end end dato.");
 
             }
-            IEnumerable<ParkingStatusChange> history = _parkingStatusChanges.AsReadOnly();
+            IEnumerable<ParkingStatusChange> history;
+            lock (_parkingSpaces)
+            {
+                history = _parkingStatusChanges.ToArray();
+            }
             if (id != null)
             {
                 history = history.Where(p => p.ParkingSpaceId == id);
@@ -96,6 +116,15 @@
                 var parkingSpace = new ParkingSpace { Id = _idNext++, Type = type, SpaceNumber = spaceNumber };
                 _parkingSpaces.Add(parkingSpace);
                 return parkingSpace;
+            }
+        }
+
+        public bool Delete(int id)
+        {
+            lock (_parkingSpaces)
+            {
+                _parkingStatusChanges.RemoveAll(change => change.ParkingSpaceId == id);
+                return _parkingSpaces.RemoveAll(space => space.Id == id) != 0;
             }
         }
     }

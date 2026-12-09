@@ -170,5 +170,19 @@ namespace ParkingSpaceXUnitTest
             Assert.NotNull(result.LastSensorLog);
             Assert.InRange(result.LastSensorLog.Value, before, after);
         }
+
+        [Fact]
+        public void HistoryContainsOnlyStatusChangesForTheRequestedSpace()
+        {
+            var space = _repo.Create(ParkingSpaceType.Normal, 42)!;
+            _repo.RegisterStatus(space.Id, true);
+            _repo.RegisterStatus(space.Id, true);
+            _repo.RegisterStatus(1, true);
+            _repo.RegisterStatus(space.Id, false);
+
+            Assert.Collection(_repo.GetHistory(space.Id, null, null),
+                change => Assert.True(change.IsOccupied),
+                change => Assert.False(change.IsOccupied));
+        }
     }
 }
